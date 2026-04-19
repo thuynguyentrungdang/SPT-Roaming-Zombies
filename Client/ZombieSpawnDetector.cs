@@ -65,7 +65,7 @@ namespace ZombieHorde.Client
             _gameWorld.OnPersonAdd += OnPersonAdd;
 
             foreach (var player in _gameWorld.AllAlivePlayersList)
-                CheckPlayer(player as Player);
+                CheckPlayer(player);
 
             LoadAudioClip();
         }
@@ -81,8 +81,12 @@ namespace ZombieHorde.Client
 
             var role = player.Profile?.Info?.Settings?.Role;
             Plugin.Log.LogInfo($"[RoamingZombies] CheckPlayer: {player.name} role={role}");
-            if (role == null) return;
-            if (!ZombieTypes.Contains(role.ToString())) return;
+            
+            if (role == null) 
+                return;
+            
+            if (!ZombieTypes.Contains(role.ToString())) 
+                return;
 
             FixInfectedSide(player);
 
@@ -98,7 +102,7 @@ namespace ZombieHorde.Client
 
         private void Update()
         {
-            var main = _gameWorld?.MainPlayer;
+            /*var main = _gameWorld?.MainPlayer;
             if (main == null || !main.HealthController.IsAlive) return;
 
             // Remove dead / null zombies
@@ -126,7 +130,7 @@ namespace ZombieHorde.Client
 
                 Plugin.Log.LogDebug($"[RoamingZombies] Zombie in range ({dist:F1}m) — applying {MeleeDamage} damage");
                 ApplyMeleeDamage(zombie, main);
-            }
+            }*/
         }
 
         private static void ApplyMeleeDamage(Player attacker, Player victim)

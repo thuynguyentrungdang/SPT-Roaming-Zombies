@@ -8,8 +8,8 @@ namespace ZombieHorde.Client.Patches
 {
     public class NightCheckPatch : ModulePatch
     {
-        private const int NightStartHour = 22;
-        private const int NightEndHour = 5;
+        private const int NightStartHour = 21;
+        private const int NightEndHour = 6;
 
         protected override MethodBase GetTargetMethod()
         {
@@ -43,6 +43,7 @@ namespace ZombieHorde.Client.Patches
 
             int hour = gameWorld.GameDateTime.Calculate().Hour;
             bool isNight = hour >= NightStartHour || hour < NightEndHour;
+            
             Debug.Log($"[RoamingZombies] Raid time: {hour:D2}:00 — {(isNight ? "night" : "day")}");
         }
     }

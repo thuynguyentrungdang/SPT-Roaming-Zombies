@@ -19,7 +19,7 @@ public record ZombieHordeMetadata : AbstractModMetadata, IModWebMetadata
     public override string Author { get; init; } = "DrBraun";
     public override List<string>? Contributors { get; init; }
     public override SemanticVersioning.Version Version { get; init; } = new("1.0.0");
-    public override SemanticVersioning.Range SptVersion { get; init; } = new("~4.0.13");
+    public override SemanticVersioning.Range SptVersion { get; init; } = new("~4.0.12");
     public override List<string>? Incompatibilities { get; init; }
     public override Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
     public override string? Url { get; init; }
@@ -61,6 +61,14 @@ public class ZombieSpawnService(
         "infectedLaborant"
     ];
 
+    private static readonly string[] ZombieDifficulty =
+    [
+        //"easy",
+        "normal"
+        //"hard"
+        //"impossible"
+    ];
+    
     private ZombieHordeConfig? _config;
 
     public void Initialize(ZombieHordeConfig config)
@@ -79,6 +87,9 @@ public class ZombieSpawnService(
         var locations = databaseService.GetLocations();
         var locationDict = locations.GetDictionary();
         var totalMaps = 0;
+        var waveTimer = 60;
+        var endWavesAtRemainingTime = 600;
+        var currentWaveTime = waveTimer;
 
         foreach (var (map, zone) in MapZones)
         {
@@ -88,33 +99,50 @@ public class ZombieSpawnService(
             var actualKey = locations.GetMappedKey(map);
             if (!locationDict.TryGetValue(actualKey, out var location))
                 continue;
-
-            foreach (var zombieType in ZombieTypes)
+            
+            var waveCount = Math.Floor((locationDict[actualKey].Base.EscapeTimeLimit.GetValueOrDefault() * 60 - endWavesAtRemainingTime) / waveTimer);
+            
+            for (var a = 1; a <= waveCount; a++)
             {
+                if (a == 1) 
+                    currentWaveTime = -1;
+                
                 var count = randomUtil.GetInt(_config.HordeSize.Min, _config.HordeSize.Max + 1);
-
-                location.Base.BossLocationSpawn.Add(new BossLocationSpawn
+                
+                for (int i = 0; i <= count; i++)
                 {
-                    BossName             = zombieType,
-                    BossChance           = chance,
-                    BossDifficulty       = "normal",
-                    BossEscortType       = zombieType,
-                    BossEscortAmount     = count.ToString(),
-                    BossEscortDifficulty = "normal",
-                    BossZone             = zone,
-                    Delay                = 0,
-                    DependKarma          = false,
-                    DependKarmaPVE       = false,
-                    ForceSpawn           = false,
-                    IgnoreMaxBots        = _config.IgnoreMaxBots,
-                    SpawnMode            = ["regular", "pve"],
-                    Supports             = null!,
-                    Time                 = _config.SpawnDelaySeconds,
-                    TriggerId            = "",
-                    TriggerName          = ""
-                });
-            }
+                    var zombieType = randomUtil.GetRandomElement(ZombieTypes);
+                    var zombieDifficulty = randomUtil.GetRandomElement(ZombieDifficulty);
 
+                    while (map != "laboratory" && 
+                           zombieType == "infectedLaborant")
+                        zombieType = randomUtil.GetRandomElement(ZombieTypes);
+                
+                    location.Base.BossLocationSpawn.Add(new BossLocationSpawn
+                    {
+                        BossName             = zombieType,
+                        BossChance           = chance,
+                        BossDifficulty       = zombieDifficulty,
+                        BossEscortType       = zombieType,
+                        BossEscortAmount     = "1",
+                        BossEscortDifficulty = zombieDifficulty,
+                        BossZone             = zone,
+                        Delay                = 0,
+                        DependKarma          = false,
+                        DependKarmaPVE       = false,
+                        ForceSpawn           = false,
+                        IgnoreMaxBots        = false,
+                        SpawnMode            = ["regular", "pve"],
+                        Supports             = null!,
+                        Time                 = currentWaveTime,
+                        TriggerId            = "",
+                        TriggerName          = ""
+                    });
+                }
+                
+                currentWaveTime += waveTimer;
+            }
+            
             totalMaps++;
         }
 
